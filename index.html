@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Bảo tàng Số Việt Bắc 1947 — Căn cứ Địa & Chiến dịch Việt Bắc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Three.js r128 UMD (tương thích cả file:// và http://; có chế độ dự phòng 2.5D khi ngoại tuyến) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Thanh điều hướng trên cùng -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-emblem" title="Bảo tàng Số Chiến dịch Việt Bắc">
+          <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+            <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="1.8" />
+            <polygon points="18,6 21.2,14 29.5,14.4 23,19.6 25.2,27.8 18,23.1 10.8,27.8 13,19.6 6.5,14.4 14.8,14" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>BẢO TÀNG SỐ VIỆT BẮC 1947</h1>
+          <span class="brand-sub">Căn cứ Địa Việt Bắc &amp; Chiến dịch Thu - Đông 1947</span>
+        </div>
+      </div>
+
+      <!-- Chế độ Khách tham quan chỉ xem -->
+      <div class="visitor-mode-badge" aria-label="Chế độ Khách tham quan chỉ xem">
+        <span class="icon">🏛️</span> Chế độ Khách tham quan
+      </div>
+
+      <!-- Công cụ nhanh -->
+      <div class="topbar-actions">
+        <button id="btn-museum-fullscreen" class="pill-btn primary" title="Mở chế độ xem toàn màn hình (Phím F)">
+          ⛶ Toàn màn hình
+        </button>
+        <button id="btn-audio-ambient" class="pill-btn" title="Bật/tắt âm thanh nền &amp; thuyết minh">
+          🔇 Âm thanh
+        </button>
+        <button id="btn-help" class="icon-btn" title="Hướng dẫn sử dụng">?</button>
+      </div>
+    </header>
+
+    <!-- Thanh chọn nhanh các không gian -->
+    <nav class="room-bar" aria-label="Danh sách không gian bảo tàng">
+      <div class="room-pills" id="room-pills"></div>
+      <div class="room-status" id="room-status-badge">
+        <span class="dot"></span>
+        <span id="current-room-label">Phòng 1: Phòng Chiếu Phim Tư Liệu Lịch Sử</span>
+      </div>
+    </nav>
+
+    <!-- Khu vực làm việc chính (chỉ xem 3D cho khách tham quan) -->
+    <main class="workspace" data-view-mode="walk">
+      <!-- Khung 3D Walkthrough / Phòng chiếu phim -->
+      <section class="viewport-3d walk-only" id="viewport-3d">
+        <canvas id="museum-3d-canvas"></canvas>
+        <!-- Canvas 2.5D dự phòng nếu WebGL/CDN không khả dụng -->
+        <canvas id="museum-fallback-canvas" class="hidden"></canvas>
+
+        <!-- HUD điều hướng trong chế độ 3D -->
+        <div class="hud-top-left" id="hud-info">
+          <div class="hud-card">
+            <div class="hud-title" id="hud-room-title">Phòng Chiếu Phim Tư Liệu</div>
+            <div class="hud-desc" id="hud-room-desc">Không gian trình chiếu phim lịch sử Chiến dịch Việt Bắc Thu - Đông 1947</div>
+          </div>
+          <div class="fs-room-pills hidden" id="fs-room-pills" role="navigation" aria-label="Chuyển phòng trong chế độ toàn màn hình"></div>
+          <div class="camera-view-bar" id="camera-view-bar" role="group" aria-label="Chế độ góc nhìn 3D">
+            <button class="cam-btn active" data-cam="first" title="Góc nhìn thứ nhất (Nhập vai)">👁️ Thứ nhất</button>
+            <button class="cam-btn" data-cam="third" title="Góc nhìn thứ ba (Theo sau nhân vật)">🚶 Thứ ba</button>
+            <button class="cam-btn" data-cam="iso" title="Góc nhìn toàn cảnh 3D mở trần">🏛️ Toàn cảnh 3D</button>
+            <button class="cam-btn" data-cam="top" title="Góc nhìn từ trên cao 3D">🛰️ Từ trên cao</button>
+            <button class="cam-btn accent" id="btn-cycle-room-angle" title="Đổi góc quay đẹp trong phòng hiện tại">🎥 Đổi góc phòng</button>
+            <button class="cam-btn accent" id="btn-cam-fullscreen" title="Xem bảo tàng toàn màn hình (Phím F)">⛶ Toàn màn hình</button>
+          </div>
+        </div>
+
+        <!-- Nút thoát chế độ Toàn màn hình (luôn nổi rõ ở góc trên phải trên mọi thiết bị) -->
+        <div class="fs-top-actions hidden" id="fs-top-actions">
+          <button id="btn-fs-cinema-toggle" class="pill-btn hidden" title="Bật/tắt bảng điều khiển rạp phim">🎬 Rạp phim</button>
+          <button id="btn-exit-museum-fullscreen" class="fs-exit-btn" title="Thoát chế độ toàn màn hình (Phím Esc)">✕ Thoát toàn màn hình</button>
+        </div>
+
+        <!-- Nút mở nhanh bảng rạp phim khi đang thu gọn trên điện thoại/iPad -->
+        <button id="btn-cinema-hud-open" class="cinema-collapsed-pill hidden" title="Mở bảng điều khiển chiếu phim">🎬 Điều khiển rạp phim</button>
+
+        <!-- Bảng điều khiển nhanh Phòng Chiếu Phim (hiện khi ở Phòng 1 hoặc gần màn chiếu) -->
+        <div class="cinema-hud hidden" id="cinema-hud">
+          <div class="cinema-hud-header">
+            <span class="rec-dot"></span>
+            <strong>PHÒNG CHIẾU PHIM TƯ LIỆU</strong>
+            <div class="cinema-hud-btns">
+              <button id="btn-cinema-theater" class="mini-btn primary">⛶ Mở rạp lớn</button>
+              <button id="btn-cinema-hud-min" class="mini-btn" title="Thu gọn bảng điều khiển">▾</button>
+            </div>
+          </div>
+          <div class="cinema-film-title" id="cinema-hud-chapter-title">Phim tư liệu: Chiến dịch Việt Bắc Thu - Đông 1947</div>
+          <div class="cinema-controls-row">
+            <button id="btn-cinema-play" class="cinema-play-btn">▶ Phát phim</button>
+            <input id="cinema-scrubber" type="range" min="0" max="100" value="0" />
+            <span id="cinema-time-label">00:00 / 05:12</span>
+          </div>
+          <div class="cinema-seat-row">
+            <button id="btn-cinema-sit" class="mini-btn">💺 Ngồi xem phim</button>
+            <button id="btn-cinema-narrate" class="mini-btn primary">🔊 Âm thanh phim: Bật</button>
+          </div>
+          <div class="cinema-chapters-mini" id="cinema-chapters-mini"></div>
+        </div>
+
+        <!-- Bản đồ thu nhỏ (Minimap) góc dưới phải -->
+        <div class="minimap-box" id="minimap-box">
+          <div class="minimap-header">
+            <span>Sơ đồ bảo tàng</span>
+            <span id="minimap-coords">0.0, 0.0</span>
+          </div>
+          <canvas id="minimap-canvas" width="210" height="150"></canvas>
+        </div>
+
+        <!-- Thanh gợi ý điều khiển góc dưới trái -->
+        <div class="controls-hint" id="controls-hint">
+          <span><b>W A S D</b> hoặc <b>Phím mũi tên</b>: Di chuyển</span>
+          <span><b>Kéo chuột</b>: Xoay góc nhìn</span>
+          <span><b>Nhấp chuột vào hiện vật</b>: Xem chi tiết</span>
+          <span><b>Phím E</b>: Thuyết minh / Tương tác</span>
+        </div>
+
+        <!-- Gợi ý tâm màn hình khi rê vào hiện vật -->
+        <div class="hover-tooltip hidden" id="hover-tooltip"></div>
+
+        <!-- Thanh trạng thái khi đang ngồi ghế rạp / ghế nghỉ -->
+        <div class="seat-status-pill hidden" id="seat-status-pill">
+          <span id="seat-status-text">🪑 Đang ngồi nghỉ</span>
+          <button id="btn-stand-up-pill" class="mini-btn primary">🧍 Đứng dậy (Space)</button>
+        </div>
+
+        <!-- Điều khiển góc nhìn nhanh cho mobile / chuột -->
+        <div class="nav-pad">
+          <button class="pad-btn" data-move="forward" title="Tiến">▲</button>
+          <div class="pad-mid">
+            <button class="pad-btn" data-move="left" title="Sang trái">◀</button>
+            <button class="pad-btn" data-move="interact" title="Xem gần">●</button>
+            <button class="pad-btn" data-move="right" title="Sang phải">▶</button>
+          </div>
+          <button class="pad-btn" data-move="backward" title="Lùi">▼</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Chi tiết Hiện vật -->
+  <div class="modal-backdrop hidden" id="artifact-modal">
+    <div class="modal-card artifact-modal-card">
+      <button class="modal-close" id="btn-close-artifact">✕</button>
+      <div class="artifact-modal-grid">
+        <div class="artifact-visual-pane">
+          <canvas id="artifact-preview-canvas" width="460" height="380"></canvas>
+          <img id="artifact-preview-img" class="hidden" alt="Hình ảnh hiện vật" />
+          <div class="artifact-preview-controls" id="artifact-preview-controls">
+            <button type="button" class="mini-btn active" id="btn-art-autorotate" title="Bật/tắt tự xoay">⟳ Tự xoay</button>
+            <button type="button" class="mini-btn" id="btn-art-zoom-in" title="Phóng to">+</button>
+            <button type="button" class="mini-btn" id="btn-art-zoom-out" title="Thu nhỏ">−</button>
+            <button type="button" class="mini-btn" id="btn-art-reset-view" title="Đưa về góc nhìn mặc định">↺ Đặt lại góc</button>
+            <button type="button" class="mini-btn hidden" id="btn-art-flat-toggle" title="Xem ảnh phẳng / Khung 3D">🖼️ Ảnh phẳng</button>
+          </div>
+          <div class="artifact-visual-caption" id="artifact-visual-caption">Kéo chuột để xoay 360° mọi hướng • Cuộn chuột để phóng to/thu nhỏ</div>
+        </div>
+        <div class="artifact-info-pane">
+          <div class="artifact-badge-row">
+            <span class="badge-era" id="modal-art-year">1947</span>
+            <span class="badge-room" id="modal-art-room">Phòng 2</span>
+          </div>
+          <h2 id="modal-art-title">Tên hiện vật</h2>
+          <p class="artifact-subtitle" id="modal-art-category">Phân loại hiện vật</p>
+          <div class="artifact-scroll-text">
+            <p id="modal-art-desc"></p>
+            <div class="artifact-meta-box">
+              <div><strong>Chất liệu / Đặc điểm:</strong> <span id="modal-art-material"></span></div>
+              <div><strong>Nguồn gốc / Địa danh:</strong> <span id="modal-art-origin"></span></div>
+              <div><strong>Giá trị lịch sử:</strong> <span id="modal-art-significance"></span></div>
+            </div>
+          </div>
+          <div class="artifact-modal-actions">
+            <button id="btn-speak-artifact" class="pill-btn primary">🔊 Nghe thuyết minh</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Phòng Chiếu Phim Toàn Màn Hình -->
+  <div class="modal-backdrop hidden" id="theater-modal">
+    <div class="modal-card theater-modal-card">
+      <div class="theater-top">
+        <div>
+          <span class="rec-dot"></span>
+          <strong id="theater-title">RẠP CHIẾU PHIM TƯ LIỆU — VIỆT BẮC THU - ĐÔNG 1947</strong>
+        </div>
+        <button class="modal-close" id="btn-close-theater">✕</button>
+      </div>
+      <div class="theater-screen-wrap">
+        <canvas id="theater-mirror-canvas" width="960" height="540"></canvas>
+      </div>
+      <div class="theater-bottom-controls">
+        <button id="btn-theater-play" class="cinema-play-btn">▶ Phát / Tạm dừng</button>
+        <button id="btn-theater-narrate" class="pill-btn primary">🔊 Âm thanh phim: Bật</button>
+        <input id="theater-scrubber" type="range" min="0" max="100" value="0" />
+        <span id="theater-time">00:00 / 05:12</span>
+      </div>
+      <div class="theater-chapters-bar" id="theater-chapters-bar"></div>
+    </div>
+  </div>
+
+  <!-- Modal Hướng dẫn -->
+  <div class="modal-backdrop hidden" id="help-modal">
+    <div class="modal-card help-modal-card">
+      <div class="modal-header-row">
+        <h3>Hướng dẫn Tham quan Bảo tàng Số Việt Bắc 1947</h3>
+        <button class="modal-close" id="btn-close-help">✕</button>
+      </div>
+      <div class="help-content">
+        <div class="help-block">
+          <h4>1. Cấu trúc 2 không gian liên thông (trước &amp; sau)</h4>
+          <ul>
+            <li><b>Phía trước — Phòng 1 (Phòng Chiếu Phim Tư Liệu Lịch Sử):</b> Khán phòng trình chiếu màn ảnh rộng 16:9 với <b>video tư liệu gốc Chiến dịch Việt Bắc Thu - Đông 1947 (05:12, kèm âm thanh gốc)</b>, kèm 5 dãy ghế nhung đỏ và 2 cổng vòm trang nghiêm hai bên dẫn thẳng vào đại sảnh trưng bày.</li>
+            <li><b>Phía sau — Không gian 2 (Đại Sảnh Trưng Bày Lịch Sử Việt Bắc 1947):</b> Hợp nhất trọn vẹn 3 chuyên đề trong cùng một đại sảnh bảo tàng rộng <b>30m × 18m</b> (trần cao <b>6.8m</b>): <b>Khu Tây (Căn cứ địa ATK)</b>, <b>Khu Giữa (Chiến dịch Việt Bắc 1947 &amp; Sa bàn Bản đồ 3D)</b> và <b>Khu Đông (Hậu phương, Dân công &amp; Chiến lợi phẩm)</b> — giữ nguyên toàn bộ hiện vật và tranh tư liệu.</li>
+          </ul>
+        </div>
+        <div class="help-block">
+          <h4>2. Trải nghiệm Tham quan 3D &amp; Xem Hiện vật</h4>
+          <ul>
+            <li>Chuyển đổi nhanh 4 góc nhìn 3D: <b>Thứ nhất</b>, <b>Thứ ba</b>, <b>Toàn cảnh 3D</b> (mở trần) và <b>Từ trên cao</b> (hoặc nhấn phím <b>V</b>).</li>
+            <li>Di chuyển bằng phím <b>W A S D</b> / phím mũi tên, giữ và kéo chuột để xoay góc nhìn, hoặc bấm chọn nhanh không gian trên thanh phòng và bản đồ thu nhỏ.</li>
+            <li><b>Trên điện thoại / iPad / màn hình cảm ứng:</b> Bấm <b>⛶ Toàn màn hình</b> để mở rộng bảo tàng kín màn hình (bấm <b>✕ Thoát toàn màn hình</b> hoặc <b>Esc</b> để thoát ra). Vuốt trực tiếp trên khung 3D để xoay góc nhìn, <b>nhấn giữ</b> các nút mũi tên góc dưới trái để di chuyển liên tục, chụm 2 ngón để thu phóng, và chạm vào hiện vật hoặc ghế để tương tác.</li>
+            <li>Nhấp vào bất kỳ hiện vật hoặc bức tranh nào để xem chi tiết, <b>kéo xoay 360° mọi hướng</b>, bật đối chiếu <b>Ảnh phẳng</b> gốc và nghe giọng nữ thuyết minh.</li>
+            <li>Nhấp vào ghế rạp hoặc ghế tre để ngồi nghỉ và thưởng thức phim tư liệu; nhấn <b>Toàn màn hình rạp</b> để xem phim trên màn ảnh lớn.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thông báo Toast -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Nạp các module theo thứ tự (hỗ trợ chạy trực tiếp qua file://) -->
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/cinema.js"></script>
+  <script src="js/artifacts3d.js"></script>
+  <script src="js/engine3d.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

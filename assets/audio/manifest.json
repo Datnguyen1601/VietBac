@@ -1,0 +1,35 @@
+{
+  "sourceMode": "folder",
+  "voiceGender": "female",
+  "basePath": "assets/audio/",
+  "extensions": ["mp3", "wav", "m4a", "ogg"],
+  "autoProbe": true,
+  "files": {},
+  "expectedIds": {
+    "artifacts": [
+      "item-cinema-projector",
+      "item-cinema-poster-1",
+      "item-atk-hut",
+      "item-atk-bazooka",
+      "item-atk-radio",
+      "item-atk-press",
+      "item-atk-lantern",
+      "item-atk-wall-1",
+      "item-atk-wall-2",
+      "item-camp-map",
+      "item-camp-boat",
+      "item-camp-rifle",
+      "item-camp-compass",
+      "item-camp-medal",
+      "item-camp-wall-1",
+      "item-camp-wall-2",
+      "item-rear-parachute",
+      "item-rear-supply",
+      "item-rear-doc",
+      "item-rear-helmet",
+      "item-rear-drum",
+      "item-rear-wall-1",
+      "item-rear-wall-2"
+    ]
+  }
+}
